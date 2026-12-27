@@ -48,12 +48,17 @@ alle späteren Updates.
 
 ## 3. Einmalig per USB
 
+Welche Platine ist es? Auf dem Arduino steht „NANO ESP32“, er steckt auf der grünen AquaMQTT-Leiterplatte. Dafür gilt
+`aquamqtt-nano.yaml`, für Rev 1.0 und Rev 2.0 der Leiterplatte gleich. Der Steckplatz „PSTRH“ muss offen sein, eine
+Steckbrücke gehört dort nur mit `mode: listener` hinein.
+
 **Wärmepumpe stromlos machen**, Platine ausbauen, **alle Verbindungen zur Wärmepumpe abziehen** und erst dann das
 USB-Kabel anstecken.
 
 Arduino Nano ESP32 in den Bootloader bringen: `B1` mit `GND` verbinden, `RST` drücken, Verbindung wieder lösen
 ([Arduino](https://support.arduino.cc/hc/en-us/articles/9810414060188-Reset-the-Arduino-bootloader-on-the-Nano-ESP32)).
-Beim DevKit: `BOOT` halten, `RST` drücken, `BOOT` loslassen. Den Anschluss (hier `COM5`) zeigt der Geräte-Manager.
+Auf dem Nano liegt der `GND`-Kontakt direkt neben `B1`, er ist weiß markiert und nicht beschriftet. Daneben folgt `VIN`:
+**dort nicht abrutschen.** Beim DevKit: `BOOT` halten, `RST` drücken, `BOOT` loslassen. Den Anschluss (hier `COM5`) zeigt der Geräte-Manager.
 
 Zuerst den heutigen Inhalt sichern. Die Datei enthält das WLAN-Passwort, also nicht weitergeben:
 
