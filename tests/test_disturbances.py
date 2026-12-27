@@ -97,3 +97,36 @@ def test_broker_offline(protocol):
     assert [(b.start_ms, b.data) for b in online.sent("hmi")] == [(b.start_ms, b.data) for b in offline.sent("hmi")]
     assert_same_mqtt(online, offline)
     assert len(offline.values("hmi/operationMode")) == 2
+
+
+@pytest.mark.parametrize("protocol", ALL)
+def test_noise_before_a_request(protocol):
+    """A wrong byte just before the request does not prevent the answer, the order of the frames is sufficient."""
+    scenario = heat_pump(protocol, 30_000, random.Random(8))
+    requests = [b.start_ms for b in run("port", scenario).bus["main"] if b.sender != "aqua" and b.data == b"\xc2"]
+    disturbed = [time_ms for time_ms in requests if 10_000 < time_ms < 20_000]
+    assert len(disturbed) > 15
+    for time_ms in disturbed:
+        scenario.at(int(time_ms) - 8, "noise main 00")
+    port = run("port", scenario)
+    assert_valid(port, protocol)
+    assert not unanswered_requests(port, 5_000)
+
+
+@pytest.mark.parametrize("protocol", ALL)
+def test_noise_before_the_answer_of_the_hmi(protocol):
+    """Bytes which look like the beginning of a frame are dropped with the next request, the answer is not lost."""
+    rng = random.Random(9)
+    length = frames.PROTOCOLS[protocol][2][194]
+    scenario = heat_pump(protocol, 30_000, rng)
+    requests = [b.start_ms for b in run("port", scenario).sent("hmi") if b.data == b"\xc2"]
+    disturbed = [time_ms for time_ms in requests if 10_000 < time_ms < 20_000]
+    assert len(disturbed) > 15
+    for time_ms in disturbed:
+        scenario.at(int(time_ms) - 15, f"noise hmi c2{length:02x}")
+    changed = frames.random_payload(rng, length)
+    scenario.hmi(12_000, changed)
+    port = run("port", scenario)
+    assert_valid(port, protocol)
+    received = [b.start_ms for b in port.sent("main") if b.data[:length] == changed]
+    assert received and received[0] < 14_000
