@@ -1,0 +1,19 @@
+# AquaMQTT board with Arduino Nano ESP32. Copy secrets.example.yaml to secrets.yaml first.
+
+packages:
+  base: !include packages/base.yaml
+  wifi: !include packages/wifi.yaml
+  mqtt: !include packages/mqtt.yaml
+  rtc: !include packages/rtc.yaml
+  controls: !include packages/controls.yaml
+  entities: !include packages/entities.yaml
+  protocol: !include packages/entities-all.yaml
+
+esp32:
+  board: arduino_nano_esp32
+  flash_size: 16MB
+
+# Other settings of the bus, the values below are the defaults:
+# aquamqtt:
+#   mode: mitm     # listener: only read, for boards with set passthrough jumpers. Also remove "controls" above.
+#   stop_bits: 2   # 1 for some models, use the same as in Configuration.h of AquaMQTT (SERIAL_8N1)

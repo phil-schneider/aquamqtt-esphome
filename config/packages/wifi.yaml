@@ -1,0 +1,25 @@
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # A restart is the last resort to get the network back, updates need it. It interrupts the bus for a few seconds.
+  reboot_timeout: 1h
+  # Opened if the network is not available, the web page and updates are then reachable at http://192.168.4.1
+  ap:
+    ssid: ${friendly_name} Fallback
+    password: !secret fallback_password
+
+captive_portal:
+
+sensor:
+  - platform: wifi_signal
+    name: WiFi signal
+    update_interval: 60s
+    web_server:
+      sorting_group_id: group_diagnostics
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: IP address
+      web_server:
+        sorting_group_id: group_firmware

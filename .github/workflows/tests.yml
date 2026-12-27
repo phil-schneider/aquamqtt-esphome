@@ -1,0 +1,37 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  simulation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pytest pytest-xdist
+      - run: python tools/import_protocol.py --check
+      - run: pytest -n auto tests --ignore tests/firmware
+
+  firmware:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        board: [nano, devkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "esphome>=2026.12.2"
+      - name: Test values instead of real passwords
+        run: sed "s|^api_key:.*|api_key: \"$(openssl rand -base64 32)\"|" secrets.example.yaml > secrets.yaml
+        working-directory: config
+      - run: esphome compile aquamqtt-${{ matrix.board }}.yaml
+        working-directory: config

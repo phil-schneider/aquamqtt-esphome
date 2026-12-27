@@ -1,0 +1,249 @@
+# Additional values of all protocols, for the first installation. They are hidden in Home Assistant until they are
+# enabled there. Replace this package by entities-legacy, entities-next or entities-odyssee once the text sensor
+# "Protocol" shows which one the heat pump uses.
+
+sensor:
+  - platform: aquamqtt
+    type: compressor_temperature
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 10
+  - platform: aquamqtt
+    type: water_temperature_upper
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 11
+  - platform: aquamqtt
+    type: water_temperature_lower
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 12
+  - platform: aquamqtt
+    type: power_heat_pump
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 13
+  - platform: aquamqtt
+    type: power_heating_element
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 14
+  - platform: aquamqtt
+    type: hours_total
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 15
+  - platform: aquamqtt
+    type: water_production
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 16
+  - platform: aquamqtt
+    type: voltage
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 17
+  - platform: aquamqtt
+    type: current
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 18
+  - platform: aquamqtt
+    type: error_code
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 19
+  - platform: aquamqtt
+    type: setting_fan_level_1
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 20
+  - platform: aquamqtt
+    type: setting_fan_level_2
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 21
+  - platform: aquamqtt
+    type: setting_fan_level_3
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 22
+  - platform: aquamqtt
+    type: setting_min_target_temperature
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 23
+  - platform: aquamqtt
+    type: setting_anti_legionella_temperature
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 24
+  - platform: aquamqtt
+    type: setting_heating_element_power
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 25
+  - platform: aquamqtt
+    type: setting_boiler_capacity
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 26
+  - platform: aquamqtt
+    type: air_temperature_max
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 27
+  - platform: aquamqtt
+    type: air_temperature_min
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 28
+  - platform: aquamqtt
+    type: evaporator_temperature_upper_max
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 29
+  - platform: aquamqtt
+    type: evaporator_temperature_upper_min
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 30
+  - platform: aquamqtt
+    type: evaporator_temperature_lower_max
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 31
+  - platform: aquamqtt
+    type: evaporator_temperature_lower_min
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 32
+  - platform: aquamqtt
+    type: compressor_temperature_max
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 33
+  - platform: aquamqtt
+    type: compressor_temperature_min
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 34
+  - platform: aquamqtt
+    type: water_temperature_max
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 35
+  - platform: aquamqtt
+    type: water_temperature_min
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 36
+
+binary_sensor:
+  - platform: aquamqtt
+    type: pv
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 37
+  - platform: aquamqtt
+    type: solar
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 38
+  - platform: aquamqtt
+    type: pv_input_allowed
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 39
+  - platform: aquamqtt
+    type: capability_anti_dry_heating
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 40
+  - platform: aquamqtt
+    type: capability_circulation
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 41
+  - platform: aquamqtt
+    type: capability_pv_input
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 42
+  - platform: aquamqtt
+    type: capability_communication
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 43
+  - platform: aquamqtt
+    type: capability_heat_exchanger
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 44
+
+text_sensor:
+  - platform: aquamqtt
+    type: timer_window_a
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 45
+  - platform: aquamqtt
+    type: timer_window_b
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 46
+  - platform: aquamqtt
+    type: setup_state
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 47
+  - platform: aquamqtt
+    type: test_mode
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 48
+  - platform: aquamqtt
+    type: boiler_brand
+    disabled_by_default: true
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 49

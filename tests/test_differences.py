@@ -110,12 +110,6 @@ def test_request_value_inside_of_an_error_frame(protocol):
 def test_power_total_of_next():
     """The library announces this value, but reads it as powerHeatpump. AquaMQTT always sends 0."""
     payload = bytearray(frames.NEXT_ENERGY)
-    payload[20], payload[21], payload[22] = 0, 0, 0
-    positions = {}
-    for position in range(1, 45):
-        changed = bytearray(payload)
-        changed[position] ^= 0x01
-        positions[position] = bytes(changed)
     scenario = Scenario(10_000).hmi(0, frames.NEXT_HMI).main(0, 193, frames.NEXT_MAIN)
     payload[21], payload[22] = 0x2C, 0x01
     scenario.main(0, 67, bytes(payload))

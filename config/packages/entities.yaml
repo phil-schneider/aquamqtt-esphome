@@ -1,0 +1,167 @@
+# Values which all supported heat pumps have.
+
+sensor:
+  - platform: aquamqtt
+    type: water_temperature
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 23
+  - platform: aquamqtt
+    type: supply_air_temperature
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 24
+  - platform: aquamqtt
+    type: evaporator_temperature_upper
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 25
+  - platform: aquamqtt
+    type: evaporator_temperature_lower
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 26
+  - platform: aquamqtt
+    type: fan_speed
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 27
+  - platform: aquamqtt
+    type: power_total
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 28
+  - platform: aquamqtt
+    type: energy_total
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 29
+  - platform: aquamqtt
+    type: hours_heat_pump
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 30
+  - platform: aquamqtt
+    type: hours_heating_element
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 31
+  - platform: aquamqtt
+    type: anti_legionella_cycles
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 32
+  - platform: aquamqtt
+    type: hmi_frames
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 33
+  - platform: aquamqtt
+    type: hmi_checksum_errors
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 34
+  - platform: aquamqtt
+    type: hmi_dropped_bytes
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 35
+  - platform: aquamqtt
+    type: main_frames
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 36
+  - platform: aquamqtt
+    type: main_checksum_errors
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 37
+  - platform: aquamqtt
+    type: main_dropped_bytes
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 38
+
+binary_sensor:
+  - platform: aquamqtt
+    type: heat_pump
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 39
+  - platform: aquamqtt
+    type: heating_element
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 40
+  - platform: aquamqtt
+    type: external_boiler
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 41
+  - platform: aquamqtt
+    type: fan
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 42
+  - platform: aquamqtt
+    type: defrost
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 43
+  - platform: aquamqtt
+    type: hmi_connected
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 44
+  - platform: aquamqtt
+    type: main_connected
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 45
+
+text_sensor:
+  - platform: aquamqtt
+    type: last_error
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 46
+  - platform: aquamqtt
+    type: override_mode
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 47
+  - platform: aquamqtt
+    type: active_overrides
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 48
+  - platform: aquamqtt
+    type: protocol
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 49
+  - platform: aquamqtt
+    type: time
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 50
+  - platform: aquamqtt
+    type: date
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 51
+  - platform: aquamqtt
+    type: hmi_version
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 52
+  - platform: aquamqtt
+    type: main_version
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 53
+  - platform: aquamqtt
+    type: firmware_version
+    web_server:
+      sorting_group_id: group_firmware
+      sorting_weight: 54

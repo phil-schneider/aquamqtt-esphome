@@ -1,0 +1,22 @@
+# Real time clock DS3231 of the AquaMQTT boards. Provides the time until the network is available.
+
+i2c:
+  sda: GPIO11
+  scl: GPIO12
+  scan: false
+
+ds3231:
+
+time:
+  - platform: ds3231
+    id: rtc
+    timezone: ${timezone}
+    update_interval: never
+  - id: !extend network_time
+    on_time_sync:
+      - ds3231.write_time: rtc
+
+esphome:
+  on_boot:
+    - then:
+        - ds3231.read_time: rtc

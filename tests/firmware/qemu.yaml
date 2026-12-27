@@ -1,0 +1,26 @@
+# The real firmware for the emulator QEMU: ethernet instead of WiFi, everything else as on the device.
+
+packages:
+  base: !include packages/base.yaml
+  mqtt: !include packages/mqtt.yaml
+  rtc: !include packages/rtc.yaml
+  controls: !include packages/controls.yaml
+  entities: !include packages/entities.yaml
+  protocol: !include packages/entities-all.yaml
+
+esphome:
+  build_flags:
+    # The driver for the emulator also needs these on chips without their own ethernet
+    - -Demac_rmii_clock_mode_t=int
+    - -DEMAC_CLK_EXT_IN=0
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 8MB
+
+ethernet:
+  type: OPENETH
+
+logger:
+  hardware_uart: UART0
+  level: DEBUG

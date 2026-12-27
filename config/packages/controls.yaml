@@ -1,0 +1,73 @@
+# Settings of the heat pump. Remove this package for the listener mode, which can not change anything.
+
+water_heater:
+  - platform: aquamqtt
+    name: Water heater
+
+select:
+  - platform: aquamqtt
+    type: operation_mode
+    web_server:
+      sorting_group_id: group_control
+      sorting_weight: 11
+  - platform: aquamqtt
+    type: operation_type
+    web_server:
+      sorting_group_id: group_control
+      sorting_weight: 12
+  - platform: aquamqtt
+    type: installation
+    web_server:
+      sorting_group_id: group_settings
+      sorting_weight: 13
+  - platform: aquamqtt
+    type: fan_exhaust
+    web_server:
+      sorting_group_id: group_settings
+      sorting_weight: 14
+  - platform: aquamqtt
+    type: air_duct
+    web_server:
+      sorting_group_id: group_settings
+      sorting_weight: 15
+
+number:
+  - platform: aquamqtt
+    type: target_temperature
+    web_server:
+      sorting_group_id: group_control
+      sorting_weight: 16
+  - platform: aquamqtt
+    type: pv_timeout
+    web_server:
+      sorting_group_id: group_settings
+      sorting_weight: 17
+
+switch:
+  - platform: aquamqtt
+    type: heating_element
+    web_server:
+      sorting_group_id: group_control
+      sorting_weight: 18
+  - platform: aquamqtt
+    type: emergency_mode
+    web_server:
+      sorting_group_id: group_control
+      sorting_weight: 19
+  - platform: aquamqtt
+    type: pv_heat_pump
+    web_server:
+      sorting_group_id: group_control
+      sorting_weight: 20
+  - platform: aquamqtt
+    type: pv_heating_element
+    web_server:
+      sorting_group_id: group_control
+      sorting_weight: 21
+
+button:
+  - platform: aquamqtt
+    type: reset_overrides
+    web_server:
+      sorting_group_id: group_control
+      sorting_weight: 22

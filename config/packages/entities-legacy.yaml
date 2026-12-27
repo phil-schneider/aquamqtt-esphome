@@ -1,0 +1,132 @@
+# Additional values of the protocol LEGACY.
+
+sensor:
+  - platform: aquamqtt
+    type: power_heat_pump
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 10
+  - platform: aquamqtt
+    type: power_heating_element
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 11
+  - platform: aquamqtt
+    type: hours_total
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 12
+  - platform: aquamqtt
+    type: water_production
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 13
+  - platform: aquamqtt
+    type: error_code
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 14
+  - platform: aquamqtt
+    type: setting_fan_level_1
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 15
+  - platform: aquamqtt
+    type: setting_fan_level_2
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 16
+  - platform: aquamqtt
+    type: setting_fan_level_3
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 17
+  - platform: aquamqtt
+    type: setting_min_target_temperature
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 18
+  - platform: aquamqtt
+    type: setting_anti_legionella_temperature
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 19
+  - platform: aquamqtt
+    type: setting_heating_element_power
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 20
+  - platform: aquamqtt
+    type: setting_boiler_capacity
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 21
+
+binary_sensor:
+  - platform: aquamqtt
+    type: pv
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 22
+  - platform: aquamqtt
+    type: solar
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 23
+  - platform: aquamqtt
+    type: pv_input_allowed
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 24
+  - platform: aquamqtt
+    type: capability_anti_dry_heating
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 25
+  - platform: aquamqtt
+    type: capability_circulation
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 26
+  - platform: aquamqtt
+    type: capability_pv_input
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 27
+  - platform: aquamqtt
+    type: capability_communication
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 28
+  - platform: aquamqtt
+    type: capability_heat_exchanger
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 29
+
+text_sensor:
+  - platform: aquamqtt
+    type: timer_window_a
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 30
+  - platform: aquamqtt
+    type: timer_window_b
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 31
+  - platform: aquamqtt
+    type: setup_state
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 32
+  - platform: aquamqtt
+    type: test_mode
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 33
+  - platform: aquamqtt
+    type: boiler_brand
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 34

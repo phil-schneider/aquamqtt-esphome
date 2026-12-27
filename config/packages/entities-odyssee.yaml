@@ -1,0 +1,28 @@
+# Additional values of the protocol ODYSSEE.
+
+sensor:
+  - platform: aquamqtt
+    type: water_temperature_upper
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 10
+  - platform: aquamqtt
+    type: water_temperature_lower
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 11
+  - platform: aquamqtt
+    type: compressor_temperature
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 12
+  - platform: aquamqtt
+    type: voltage
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 13
+  - platform: aquamqtt
+    type: current
+    web_server:
+      sorting_group_id: group_energy
+      sorting_weight: 14

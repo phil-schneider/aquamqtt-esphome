@@ -1,0 +1,87 @@
+# Additional values of the protocol NEXT.
+
+sensor:
+  - platform: aquamqtt
+    type: compressor_temperature
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 10
+  - platform: aquamqtt
+    type: air_temperature_max
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 11
+  - platform: aquamqtt
+    type: air_temperature_min
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 12
+  - platform: aquamqtt
+    type: evaporator_temperature_upper_max
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 13
+  - platform: aquamqtt
+    type: evaporator_temperature_upper_min
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 14
+  - platform: aquamqtt
+    type: evaporator_temperature_lower_max
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 15
+  - platform: aquamqtt
+    type: evaporator_temperature_lower_min
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 16
+  - platform: aquamqtt
+    type: compressor_temperature_max
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 17
+  - platform: aquamqtt
+    type: compressor_temperature_min
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 18
+  - platform: aquamqtt
+    type: water_temperature_max
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 19
+  - platform: aquamqtt
+    type: water_temperature_min
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 20
+
+binary_sensor:
+  - platform: aquamqtt
+    type: pv
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 21
+  - platform: aquamqtt
+    type: solar
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 22
+  - platform: aquamqtt
+    type: pv_input_allowed
+    web_server:
+      sorting_group_id: group_diagnostics
+      sorting_weight: 23
+
+text_sensor:
+  - platform: aquamqtt
+    type: timer_window_a
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 24
+  - platform: aquamqtt
+    type: timer_window_b
+    web_server:
+      sorting_group_id: group_status
+      sorting_weight: 25

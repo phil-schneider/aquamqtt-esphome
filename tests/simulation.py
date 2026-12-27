@@ -21,17 +21,19 @@ from pathlib import Path
 
 TESTS = Path(__file__).parent
 ROOT = TESTS.parent
-COMPONENT = ROOT / "components" / "aquamqtt"
+COMPONENT = Path(os.environ.get("AQUA_COMPONENT", ROOT / "components" / "aquamqtt"))  # changed by mutations.py
+# The part of the component which does not depend on ESPHome
+CORE = ("protocol", "frame_buffer", "state", "links", "control", "publisher")
 # Outside of the repository on request, a build on a Windows drive is slow in WSL
 BUILD = Path(os.environ.get("AQUA_BUILD_DIR", TESTS / "build"))
 DEPS = BUILD / "deps"
 CXX = os.environ.get("CXX", "g++")
 
 # Libraries of the original firmware, only downloaded for the tests. RingBuffer is GPL-2.0 and must not be copied to
-# this repository. The hash is the one of the downloaded archive.
+# this repository.
 LIBRARIES = {
     "RingBuffer": "https://github.com/Locoduino/RingBuffer/archive/refs/tags/1.0.5.zip",
-    "FastCRC": "https://github.com/FrankBoesing/FastCRC/archive/refs/tags/1.41.zip",
+    "FastCRC": "https://github.com/FrankBoesing/FastCRC/archive/refs/tags/1.42.zip",
     "SimpleKalmanFilter": "https://github.com/denyssene/SimpleKalmanFilter/archive/refs/tags/v0.2.zip",
     "ArduinoJson": "https://github.com/bblanchon/ArduinoJson/archive/refs/tags/v7.2.0.zip",
 }
@@ -61,27 +63,39 @@ def dependencies() -> dict[str, Path]:
 
 
 def _compile(name: str, sources: list[Path], includes: list[Path], flags: list[str]) -> Path:
-    """Compiles each source once per content of all inputs."""
+    """Compiles each source once per content of the source and all headers."""
     folder = BUILD / name
     folder.mkdir(parents=True, exist_ok=True)
-    digest = hashlib.sha256(repr((CXX, flags)).encode())
-    for path in sorted({*sources, *(h for i in includes for h in i.glob("**/*") if h.suffix in (".h", ".hpp", ".inl"))}):
-        digest.update(path.read_bytes())
-    program, stamp = folder / "program", folder / "stamp"
-    if program.exists() and stamp.exists() and stamp.read_text() == digest.hexdigest():
-        return program
+    headers = hashlib.sha256(repr((CXX, flags)).encode())
+    for path in sorted({h for i in includes for h in i.glob("**/*") if h.suffix in (".h", ".hpp", ".inl")}):
+        headers.update(path.read_bytes())
+    program = folder / "program"
     include_flags = [f"-I{i}" for i in includes]
-    jobs = []
-    objects = []
+    objects, jobs = [], []
+
+    def finish(job: subprocess.Popen, stamp: Path, digest: str):
+        assert job.wait() == 0, f"cannot compile {name}"
+        stamp.write_text(digest)
+
     for index, source in enumerate(sources):
         target = folder / f"{index}_{source.stem}.o"
+        stamp = target.with_suffix(".stamp")
         objects.append(target)
-        jobs.append(subprocess.Popen([CXX, "-std=gnu++20", "-g", "-O1", *flags, *include_flags, "-c", source, "-o", target]))
+        digest = headers.copy()
+        digest.update(source.read_bytes())
+        if stamp.exists() and stamp.read_text() == digest.hexdigest():
+            continue
+        stamp.unlink(missing_ok=True)
+        program.unlink(missing_ok=True)
+        command = [CXX, "-std=gnu++20", "-g", "-O1", *flags, *include_flags, "-c", source, "-o", target]
+        jobs.append((subprocess.Popen(command), stamp, digest.hexdigest()))
         if len(jobs) >= 4:
-            assert jobs.pop(0).wait() == 0, f"cannot compile {name}"
-    assert all([job.wait() == 0 for job in jobs]), f"cannot compile {name}"
-    subprocess.run([CXX, *flags, *objects, "-o", program], check=True)
-    stamp.write_text(digest.hexdigest())
+            finish(*jobs.pop(0))
+    for job in jobs:
+        finish(*job)
+    if not program.exists():
+        subprocess.run([CXX, *flags, *objects, "-o", folder / "linked"], check=True)
+        (folder / "linked").rename(program)
     return program
 
 
@@ -135,7 +149,7 @@ def _build(name: str) -> Path:
     if name.startswith("original"):
         return _reference(name, fixed="fixed" in name, listener="listener" in name)
     assert name == "port"
-    sources = [TESTS / "sim/world.cpp", TESTS / "sim/port_main.cpp", *sorted(COMPONENT.glob("aqua_*.cpp"))]
+    sources = [TESTS / "sim/world.cpp", TESTS / "sim/port_main.cpp", *(COMPONENT / f"aqua_{part}.cpp" for part in CORE)]
     return _compile(
         name,
         sources,
