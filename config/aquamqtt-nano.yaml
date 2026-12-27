@@ -7,7 +7,12 @@ packages:
   rtc: !include packages/rtc.yaml
   controls: !include packages/controls.yaml
   entities: !include packages/entities.yaml
-  protocol: !include packages/entities-all.yaml
+  # The protocol of the heat pump. entities-all shows the values of all protocols if it is not known yet.
+  protocol: !include packages/entities-next.yaml
+
+esphome:
+  # The device name of AquaMQTT, so most entity IDs in Home Assistant stay the same
+  friendly_name: AquaMQTT DHW Heat Pump
 
 esp32:
   board: arduino_nano_esp32

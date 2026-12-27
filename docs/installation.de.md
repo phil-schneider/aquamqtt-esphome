@@ -10,7 +10,9 @@ Das USB-Kabel wird genau einmal gebraucht. Danach kommen alle Updates über das 
 
 Solange AquaMQTT noch läuft:
 
-- `aquamqtt/stats/protocolVersion` (LEGACY, NEXT oder ODYSSEE)
+- `aquamqtt/stats/protocolVersion` (LEGACY, NEXT oder ODYSSEE). `config/aquamqtt-nano.yaml` ist auf NEXT eingestellt, sonst
+  dort `entities-next.yaml` durch `entities-legacy.yaml` oder `entities-odyssee.yaml` ersetzen.
+- [Automationen und Dashboards](#automationen-und-dashboards), die AquaMQTT benutzen
 - die Einstellungen am Bedienteil und einige Messwerte, zum späteren Vergleich
 - Änderungen, die in der eigenen `Configuration.h` gemacht wurden:
 
@@ -85,6 +87,8 @@ Das Gerät bleibt am USB-Kabel, nur als Stromversorgung. Erst wenn alles funktio
       ist wieder da.
 - [ ] **Update noch einmal.** Der Speicher hat zwei Hälften, so sind beide benutzt.
 - [ ] **Update mit ESPHome:** `esphome upload aquamqtt-nano.yaml --device aquamqtt.local`
+- [ ] In Home Assistant das alte Gerät „AquaMQTT DHW Heat Pump“ in der Integration MQTT löschen. Erst danach das neue
+      hinzufügen, sonst bekommen dessen Entitäten andere IDs (mit `_2` am Ende).
 - [ ] Home Assistant schlägt das Gerät unter „Einstellungen → Geräte & Dienste“ vor. Der Schlüssel ist `api_key`.
 - [ ] Falls MQTT benutzt wird: `aquamqtt/stats/lwlState` ist `ONLINE`.
 - [ ] USB-Kabel ab- und wieder anstecken: Die Webseite kommt von selbst zurück.
@@ -106,6 +110,47 @@ Bleiben die Zähler für Rahmen auf 0 oder steigen die Fehler ständig, zuerst `
 das Netzwerk ändern.
 
 Zeigt die Uhr am Anfang ein bis zwei Stunden Abweichung, verschwindet das, sobald das Gerät einen Zeitserver erreicht hat.
+
+## Automationen und Dashboards
+
+Mit `aquamqtt-nano.yaml` heißt das neue Gerät wie bisher „AquaMQTT DHW Heat Pump“. Damit bleiben unter anderem diese IDs
+gleich: Wassertemperatur, Zieltemperatur, Betriebsart (`select`), Heizstab, Lüfter und die PV-Schalter. Anders sind:
+
+| bisher | neu |
+|---|---|
+| `water_heater.aquamqtt_dhw_heat_pump_<Modell>` | `water_heater.aquamqtt_dhw_heat_pump_water_heater` |
+| `climate.aquamqtt_dhw_heat_pump_<Modell>` | entfällt, `water_heater` benutzen |
+| `binary_sensor.aquamqtt_dhw_heat_pump_heatpump` | `binary_sensor.aquamqtt_dhw_heat_pump_heat_pump` |
+| `binary_sensor.aquamqtt_dhw_heat_pump_solar` | `binary_sensor.aquamqtt_dhw_heat_pump_solar_input` |
+| `binary_sensor.aquamqtt_dhw_heat_pump_pv` | `binary_sensor.aquamqtt_dhw_heat_pump_pv_input` |
+
+Die IDs lassen sich in Home Assistant auf die alten umbenennen. **Die Betriebsarten des `water_heater` heißen aber immer
+anders**, weil ESPHome nur die von Home Assistant kennt:
+
+| Bedienteil und `select` | `water_heater` |
+|---|---|
+| AUTO | `heat_pump` |
+| MAN ECO ON | `eco` |
+| MAN ECO OFF | `performance` |
+| BOOST | `high_demand` |
+| ABSENCE | Abwesenheitsmodus (`water_heater.set_away_mode`) |
+
+Am einfachsten stellt man Automationen schon vor dem Umbau um. Diese Fassung funktioniert mit beiden Firmwares:
+
+```yaml
+- action: select.select_option
+  target:
+    entity_id: select.aquamqtt_dhw_heat_pump_operation_mode
+  data:
+    option: ABSENCE
+- action: number.set_value
+  target:
+    entity_id: number.aquamqtt_dhw_heat_pump_target_temperature
+  data:
+    value: 50
+```
+
+Auch Bedingungen auf die Betriebsart gehören auf dieses `select`.
 
 ## Spätere Updates
 
@@ -139,3 +184,6 @@ esptool --chip esp32s3 --port COM5 write-flash 0 aquamqtt-sicherung.bin
 ```
 
 Damit ist alles wie vorher, einschließlich des Bootloaders von Arduino.
+
+In Home Assistant das ESPHome-Gerät löschen, bevor die Platine wieder startet. Sie meldet sich dann über MQTT von selbst
+mit den bisherigen Entitäten an.

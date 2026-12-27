@@ -35,8 +35,9 @@ aquamqtt:
   stop_bits: 2      # 1 for the few models which need SERIAL_8N1 in AquaMQTT
 ```
 
-`config/packages/entities-all.yaml` contains the values of all protocols. When the text sensor "Protocol" shows which one
-your heat pump uses, replace it by `entities-legacy.yaml`, `entities-next.yaml` or `entities-odyssee.yaml`.
+`config/aquamqtt-nano.yaml` is set to the protocol NEXT, `config/aquamqtt-devkit.yaml` shows the values of all protocols
+(`entities-all.yaml`). The text sensor "Protocol" shows which one your heat pump uses, then use `entities-legacy.yaml`,
+`entities-next.yaml` or `entities-odyssee.yaml` from `config/packages`.
 
 Topics of other systems, for example a PV surplus signal, are connected with ESPHome's own
 [`on_message`](https://esphome.io/components/mqtt/#on-message-trigger):

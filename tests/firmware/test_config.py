@@ -42,15 +42,15 @@ CONTROLS = ("  controls: !include packages/controls.yaml\n", "")
     [
         {},
         {"board": "devkit"},
-        {"replace": ("entities-all", "entities-legacy")},
-        {"replace": ("entities-all", "entities-next")},
-        {"replace": ("entities-all", "entities-odyssee")},
+        {"replace": ("entities-next", "entities-legacy")},
+        {"replace": ("entities-next", "entities-all")},
+        {"replace": ("entities-next", "entities-odyssee")},
         {"replace": ("  mqtt: !include packages/mqtt.yaml\n", "")},
         {"replace": ("  rtc: !include packages/rtc.yaml\n", "")},
         {"replace": CONTROLS, "append": LISTENER},
         {"append": CUSTOM},
     ],
-    ids=["nano", "devkit", "legacy", "next", "odyssee", "without mqtt", "without rtc", "listener", "custom"],
+    ids=["nano", "devkit", "legacy", "all", "odyssee", "without mqtt", "without rtc", "listener", "custom"],
 )
 def test_valid(tmp_path, options):
     result = validate(tmp_path, **options)

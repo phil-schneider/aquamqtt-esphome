@@ -5,7 +5,7 @@ wifi:
   reboot_timeout: 1h
   # Opened if the network is not available, the web page and updates are then reachable at http://192.168.4.1
   ap:
-    ssid: ${friendly_name} Fallback
+    ssid: AquaMQTT Fallback
     password: !secret fallback_password
 
 captive_portal:
