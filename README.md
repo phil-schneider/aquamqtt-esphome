@@ -18,10 +18,12 @@ original firmware does, but is an [ESPHome](https://esphome.io) component:
 
 [Installationsanleitung (German)](docs/installation.de.md), in short:
 
-1. Copy `config/secrets.example.yaml` to `config/secrets.yaml` and change all values.
+1. `python tools/create_secrets.py <AquaMQTT folder>` creates `config/secrets.yaml` with the WiFi and MQTT settings of
+   AquaMQTT and new passwords. Or copy `config/secrets.example.yaml` and change all values.
 2. `esphome compile config/aquamqtt-nano.yaml` for the Arduino Nano ESP32 or `config/aquamqtt-devkit.yaml` for the
    ESP32-S3-DevKitC-1.
-3. Save the present content of the flash, then write `firmware.factory.bin` to address 0 with `esptool`.
+3. Save the present content of the flash, check it with `python tools/check_backup.py`, then erase the flash and write
+   `firmware.factory.bin` to address 0 with `esptool`.
 4. Try an update over the network while the board is still on the desk.
 
 The pins are the same as in AquaMQTT, the board needs no changes.
@@ -64,9 +66,10 @@ for Home Assistant are not sent, because Home Assistant uses the ESPHome integra
 | `tests/test_compare.py` | Runs the unmodified AquaMQTT 1.8.2 and this component with the same simulated heat pump. Both have to send the same bytes at the same time and the same MQTT values. |
 | `tests/test_disturbances.py` | Damaged and lost bytes, missing controllers, missing broker |
 | `tests/test_differences.py` | Shows each intended difference on both sides |
+| `tests/test_tools.py` | The helpers for the first installation, with damaged backups |
 | `tests/firmware` | The complete firmware in the emulator QEMU with a simulated heat pump, MQTT broker, Home Assistant client and browser requests: updates, damaged updates, rollback, loss of power, passwords |
 
-They run on Linux or WSL and need Python 3.12+, `g++`, `pytest` and `pytest-xdist`. The tests of the firmware also need
+They run on Linux or WSL and need Python 3.12+, `g++`, `pytest`, `pytest-xdist` and `pyyaml`. The tests of the firmware also need
 `esphome`, `mosquitto`, `paho-mqtt`, `requests` and the [QEMU of Espressif](https://github.com/espressif/qemu/releases).
 `AQUA_QEMU` is the path of `qemu-system-xtensa`, `AQUA_QEMU_LIBS` a folder with its libraries if they are not installed.
 

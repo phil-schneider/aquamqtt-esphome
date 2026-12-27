@@ -35,18 +35,35 @@ aquamqtt:
 
 ## 2. Firmware bauen
 
-1. [ESPHome installieren](https://esphome.io/guides/installing_esphome/), mindestens Version 2026.12.
-2. `config/secrets.example.yaml` nach `config/secrets.yaml` kopieren und **alle** Werte ändern. Einen `api_key` erzeugt
-   die [ESPHome-Seite](https://esphome.io/components/api/) oder `openssl rand -base64 32`.
-3. Bauen, für das ESP32-S3-DevKitC-1 mit `aquamqtt-devkit.yaml`:
+Alle Befehle werden in der PowerShell im Ordner dieses Projekts ausgeführt. Unter Linux und macOS steht `.venv/bin/` statt
+`.\.venv\Scripts\`.
 
-   ```bash
-   cd config
-   esphome compile aquamqtt-nano.yaml
+1. ESPHome und `esptool` installieren, dafür wird [Python](https://www.python.org/) ab Version 3.12 gebraucht:
+
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install "esphome==2026.12.2"
    ```
 
-Am Ende nennt ESPHome den Ordner mit zwei Dateien: `firmware.factory.bin` für das USB-Kabel und `firmware.ota.bin` für
-alle späteren Updates.
+2. Zugangsdaten anlegen. WLAN und MQTT werden aus dem bisherigen AquaMQTT-Ordner übernommen, die übrigen Passwörter neu
+   erzeugt:
+
+   ```powershell
+   python tools\create_secrets.py C:\Pfad\zu\AquaMQTT
+   ```
+
+   Ohne diesen Ordner `config/secrets.example.yaml` nach `config/secrets.yaml` kopieren und **alle** Werte ändern. Die
+   Datei `secrets.yaml` öffnen, prüfen und an einem sicheren Ort aufbewahren: Ohne `ota_password` und `web_password` sind
+   keine Updates über das Netzwerk möglich.
+3. Bauen, für das ESP32-S3-DevKitC-1 mit `aquamqtt-devkit.yaml`:
+
+   ```powershell
+   .\.venv\Scripts\esphome.exe compile config\aquamqtt-nano.yaml
+   ```
+
+Der erste Build lädt die Werkzeuge von Espressif herunter und dauert deutlich länger als die folgenden. Danach liegen in
+`config\.esphome\build\aquamqtt\build` zwei Dateien: `firmware.factory.bin` für das USB-Kabel und `firmware.ota.bin` für
+alle späteren Updates. Beide enthalten die Zugangsdaten, also nicht weitergeben.
 
 ## 3. Einmalig per USB
 
@@ -65,17 +82,28 @@ Auf dem Nano liegt der `GND`-Kontakt direkt neben `B1`, er ist weiß markiert un
 Zuerst den heutigen Inhalt sichern. Die Datei enthält das WLAN-Passwort, also nicht weitergeben:
 
 ```powershell
-esptool --chip esp32s3 --port COM5 read-flash 0 ALL aquamqtt-sicherung.bin
+.\.venv\Scripts\esptool.exe --chip esp32s3 --port COM5 --after no-reset read-flash 0 ALL aquamqtt-sicherung.bin
 ```
 
-Die Datei muss 16 777 216 Byte (16 MB) groß sein, beim DevKit je nach Modell auch 8 388 608 Byte (8 MB). **Ohne
-vollständige Sicherung nicht weitermachen.** Dann das Gerät noch einmal in den Bootloader bringen und schreiben:
+Die Sicherung zweimal prüfen: Stimmt sie mit dem Gerät überein, und ist eine vollständige Firmware darin?
 
 ```powershell
-esptool --chip esp32s3 --port COM5 write-flash 0 firmware.factory.bin
+.\.venv\Scripts\esptool.exe --chip esp32s3 --port COM5 --after no-reset verify-flash 0 aquamqtt-sicherung.bin
 ```
 
-Danach `RST` drücken. `esptool` wird mit ESPHome installiert.
+```powershell
+python tools\check_backup.py aquamqtt-sicherung.bin
+```
+
+**Nur weitermachen, wenn der erste Befehl „Verification successful“ und der zweite „OK, the backup is complete“ meldet.**
+Die Datei an einen zweiten Ort kopieren. Dann den Speicher löschen und die neue Firmware schreiben:
+
+```powershell
+.\.venv\Scripts\esptool.exe --chip esp32s3 --port COM5 write-flash --erase-all 0 config\.esphome\build\aquamqtt\build\firmware.factory.bin
+```
+
+Danach `RST` drücken. Findet ein Befehl das Gerät nicht, es noch einmal in den Bootloader bringen und den Anschluss im
+Geräte-Manager prüfen, die Nummer kann sich ändern.
 
 ## 4. Auf dem Schreibtisch prüfen
 
@@ -86,7 +114,7 @@ Das Gerät bleibt am USB-Kabel, nur als Stromversorgung. Erst wenn alles funktio
 - [ ] **Update über die Webseite:** `firmware.ota.bin` unter „OTA Update“ hochladen. Das Gerät startet neu und die Seite
       ist wieder da.
 - [ ] **Update noch einmal.** Der Speicher hat zwei Hälften, so sind beide benutzt.
-- [ ] **Update mit ESPHome:** `esphome upload aquamqtt-nano.yaml --device aquamqtt.local`
+- [ ] **Update mit ESPHome:** `.\.venv\Scripts\esphome.exe upload config\aquamqtt-nano.yaml --device aquamqtt.local`
 - [ ] In Home Assistant das alte Gerät „AquaMQTT DHW Heat Pump“ in der Integration MQTT löschen. Erst danach das neue
       hinzufügen, sonst bekommen dessen Entitäten andere IDs (mit `_2` am Ende).
 - [ ] Home Assistant schlägt das Gerät unter „Einstellungen → Geräte & Dienste“ vor. Der Schlüssel ist `api_key`.
@@ -155,7 +183,7 @@ Auch Bedingungen auf die Betriebsart gehören auf dieses `select`.
 ## Spätere Updates
 
 - **Webseite:** `firmware.ota.bin` hochladen.
-- **ESPHome:** `esphome run aquamqtt-nano.yaml --device aquamqtt.local`
+- **ESPHome:** `.\.venv\Scripts\esphome.exe run config\aquamqtt-nano.yaml --device aquamqtt.local`
 - **Home Assistant:** Wird die Konfiguration im ESPHome Device Builder verwaltet, geht es von dort aus.
 
 Während des Neustarts reicht das Gerät einige Sekunden lang nichts weiter, das Bedienteil kann kurz einen
@@ -180,7 +208,7 @@ als bestätigt, und ein Neustart kann zur alten zurückführen.
 Wie in Schritt 3 in den Bootloader und die Sicherung zurückschreiben:
 
 ```powershell
-esptool --chip esp32s3 --port COM5 write-flash 0 aquamqtt-sicherung.bin
+.\.venv\Scripts\esptool.exe --chip esp32s3 --port COM5 write-flash 0 aquamqtt-sicherung.bin
 ```
 
 Damit ist alles wie vorher, einschließlich des Bootloaders von Arduino.

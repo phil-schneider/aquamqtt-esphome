@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: pip install pytest pytest-xdist
+      - run: pip install pytest pytest-xdist pyyaml
       - run: python tools/import_protocol.py --check
       - run: pytest -n auto tests --ignore tests/firmware
 
