@@ -119,6 +119,9 @@ Netze gegen ein Aussperren:
   `http://192.168.4.1` lassen sich neue WLAN-Daten eintragen und Updates hochladen.
 - Webseite und Updates brauchen weder MQTT noch Home Assistant.
 
+Wird eine Datei ohne gültige Anmeldung hochgeladen, antwortet die Webseite danach unter Umständen einige Minuten nicht. Das
+liegt am Webserver von ESPHome. Die Wärmepumpe, Home Assistant und Updates mit ESPHome funktionieren in dieser Zeit weiter.
+
 Direkt nach einem Update das Gerät mindestens eine Minute eingeschaltet lassen. Vorher gilt die neue Firmware noch nicht
 als bestätigt, und ein Neustart kann zur alten zurückführen.
 

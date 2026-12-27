@@ -13,6 +13,17 @@ esphome:
     # The driver for the emulator also needs these on chips without their own ethernet
     - -Demac_rmii_clock_mode_t=int
     - -DEMAC_CLK_EXT_IN=0
+  on_boot:
+    # QEMU resets its network card together with the device, but does not end a pending interrupt. The interrupt handler
+    # then never ends after the restart. Registers of openeth.h: 0x00 mode, 0x08 interrupt mask.
+    - priority: 1000
+      then:
+        - lambda: |-
+            esp_register_shutdown_handler([]() {
+              auto *const card = reinterpret_cast<volatile uint32_t *>(0x600CD000);
+              card[2] = 0;
+              card[0] = 0xA000;
+            });
 
 esp32:
   board: esp32-s3-devkitc-1

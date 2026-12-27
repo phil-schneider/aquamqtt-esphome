@@ -28,7 +28,6 @@ SECRETS = {
 }
 VERSIONS = {"first": "1.0.0", "second": "1.0.1", "broken": "1.0.2"}
 CRASH = """
-  on_boot:
     - priority: 900
       then:
         - lambda: abort();
@@ -51,7 +50,8 @@ def build(name: str) -> None:
     (config / "secrets.yaml").write_text("".join(f'{key}: "{value}"\n' for key, value in SECRETS.items()))
     text = (ROOT / "tests" / "firmware" / "qemu.yaml").read_text()
     if name == "broken":
-        text = text.replace("\nesphome:", "\nesphome:" + CRASH.rstrip())
+        assert text.count("\n  on_boot:") == 1
+        text = text.replace("\n  on_boot:", "\n  on_boot:" + CRASH.rstrip())
     (config / "qemu.yaml").write_text(text)
     subprocess.run(["esphome", "compile", "qemu.yaml"], cwd=config, check=True)
     output = next((config / ".esphome" / "build").rglob("firmware.factory.bin")).parent

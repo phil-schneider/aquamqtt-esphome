@@ -31,7 +31,7 @@ MUTATIONS = [
     ("aqua_state.cpp", "*overrides.operation_mode == OM_BOOST", "false"),
     ("aqua_state.cpp", "MAIN_ATTR_BOOL::STATE_SOLAR, true", "MAIN_ATTR_BOOL::STATE_SOLAR, false"),
     ("aqua_state.cpp", "HMI_ATTR_U8::TIME_MINUTES, clock->minute", "HMI_ATTR_U8::TIME_MINUTES, clock->hour"),
-    ("aqua_state.cpp", "message.setAttr(HMI_ATTR_U8::CONFIG_AIRDUCT, *overrides.air_duct);", ";"),
+    ("aqua_state.cpp", "message.setAttr(HMI_ATTR_U8::CONFIG_AIRDUCT, *overrides.air_duct);", "(void) 0;"),
     ("aqua_state.cpp", "set_heating_element(message, overrides.heating_element, overrides.emergency_mode);", ""),
     ("aqua_control.cpp", "value <= MAX_WATER_TEMPERATURE", "value <= 100"),
     ("aqua_control.cpp", "o.operation_type = type", "(void) o"),

@@ -27,10 +27,6 @@ esp32:
     advanced:
       # A new firmware which does not run stably is replaced by the previous one
       enable_ota_rollback: true
-    sdkconfig_options:
-      # The rest of a rejected upload is read with this block size. With the default of 32 bytes the web page does not
-      # answer for a long time after an upload with a wrong password.
-      CONFIG_HTTPD_PURGE_BUF_LEN: "512"
 
 logger:
   level: INFO

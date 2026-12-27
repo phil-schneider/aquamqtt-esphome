@@ -1,13 +1,16 @@
 """Updates over the network. After the first installation this is the only way to change the firmware."""
 
+import contextlib
 import io
+import socket
+import threading
 import time
 
 from esphome import espota2
 import pytest
 
 from build import BUILD, SECRETS
-from helpers import Web, firmware, wait_until
+from helpers import Web, firmware, home_assistant, wait_until
 
 
 def ota(device, name: str, password: str = SECRETS["ota_password"]) -> int:
@@ -64,18 +67,57 @@ def test_update_without_heat_pump(house):
     wait_until(lambda: web.version() == "1.0.1", 60)
 
 
+async def device_info(client, _entities, _states):
+    return await client.device_info()
+
+
+def upload_without_password(device) -> bytes:
+    """ESPHome answers each block of a rejected upload. This client reads all of the answers. If it does not, the web
+    server waits up to 5 seconds for each of them."""
+    head = b'--x\r\nContent-Disposition: form-data; name="update"; filename="firmware.bin"\r\n\r\n'
+    body = head + firmware("second") + b"\r\n--x--\r\n"
+    request = "POST /update HTTP/1.1\r\nHost: aquamqtt\r\nContent-Type: multipart/form-data; boundary=x\r\n"
+    request += f"Content-Length: {len(body)}\r\n\r\n"
+    with socket.create_connection(("127.0.0.1", device.web_port), timeout=5) as connection:
+        sender = threading.Thread(target=connection.sendall, args=(request.encode() + body,))
+        sender.start()
+        answers = b""
+        with contextlib.suppress(TimeoutError):
+            while received := connection.recv(65536):
+                answers += received
+        sender.join()
+    return answers
+
+
 def test_password_is_required(house):
     house.start("next")
     web = Web(house.device)
     web.wait()
-    files = {"update": ("firmware.bin", io.BytesIO(firmware("second")))}
-    try:
-        assert web.post("/update", files=files, auth=None).status_code == 401
-    except OSError:
-        pass  # the connection is closed while the file is sent
+    house.pump.clear()
+    answers = upload_without_password(house.device)
+    assert answers.startswith(b"HTTP/1.1 401") and b"200 OK" not in answers
     assert ota(house.device, "second", "wrong") != 0
-    time.sleep(5)
+    home_assistant(house.device, device_info)
     works(house, web, "1.0.0")
+    assert not house.device.slot(1).strip(b"\xff"), "something was written"
+
+
+def test_updates_while_the_web_page_is_blocked(house):
+    """A client which does not read the answers blocks the web server for a while, but not the way to replace the
+    firmware."""
+    house.start("next")
+    web = Web(house.device)
+    web.wait()
+    files = {"update": ("firmware.bin", io.BytesIO(firmware("second")))}
+    with contextlib.suppress(OSError):
+        assert web.post("/update", files=files, auth=None).status_code == 401
+    house.pump.clear()
+    home_assistant(house.device, device_info)
+    time.sleep(5)
+    total = len(house.pump.answers) + len(house.pump.unanswered)
+    assert total > 5 and len(house.pump.unanswered) <= 1
+    assert ota(house.device, "second") == 0
+    works(house, web, "1.0.1")
 
 
 @pytest.mark.parametrize("kind", ["garbage", "truncated", "damaged", "empty"])
