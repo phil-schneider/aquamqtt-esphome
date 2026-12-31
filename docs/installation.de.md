@@ -35,6 +35,10 @@ aquamqtt:
 
 ## 2. Firmware bauen
 
+> **Ohne eigenen Build** geht es mit der fertigen Firmware aus den Releases. Sie enthält keine Zugangsdaten, WLAN und MQTT
+> werden am Gerät eingetragen. Dann hier nur Punkt 1 ausführen, `aquamqtt-nano-factory.bin` herunterladen, in Schritt 3
+> diese Datei schreiben und danach mit [Fertige Firmware einrichten](#fertige-firmware-einrichten) weitermachen.
+
 Alle Befehle werden in der PowerShell im Ordner dieses Projekts ausgeführt. Unter Linux und macOS steht `.venv/bin/` statt
 `.\.venv\Scripts\`.
 
@@ -110,7 +114,7 @@ Geräte-Manager prüfen, die Nummer kann sich ändern.
 Das Gerät bleibt am USB-Kabel, nur als Stromversorgung. Erst wenn alles funktioniert, kommt es zurück:
 
 - [ ] `http://aquamqtt.local` öffnet sich mit Benutzername und Passwort. Sonst die IP-Adresse aus dem Router nehmen.
-- [ ] Unter „Firmware“ stehen Version und Zeitpunkt des Builds.
+- [ ] Unter „Device information“ stehen Version und Zeitpunkt des Builds.
 - [ ] **Update über die Webseite:** `firmware.ota.bin` unter „OTA Update“ hochladen. Das Gerät startet neu und die Seite
       ist wieder da.
 - [ ] **Update noch einmal.** Der Speicher hat zwei Hälften, so sind beide benutzt.
@@ -123,6 +127,26 @@ Das Gerät bleibt am USB-Kabel, nur als Stromversorgung. Erst wenn alles funktio
 - [ ] Am Einbauort ist das WLAN stark genug („WiFi signal“ besser als etwa −75 dBm).
 
 Dass „HMI connected“ und „Main controller connected“ hier aus sind, ist richtig.
+
+### Fertige Firmware einrichten
+
+Nur für die Firmware aus den Releases, vor der Prüfung oben:
+
+1. Das Gerät öffnet das WLAN „AquaMQTT“, das Passwort ist `aquamqtt`. Damit verbinden, `http://192.168.4.1` öffnen und das
+   eigene WLAN auswählen.
+2. `http://aquamqtt.local` öffnen, Benutzer `admin`, Passwort `aquamqtt`.
+3. Unter „Device“ **zuerst „Device password“ ändern**, das bisherige kennt jeder. Es gilt für die Webseite, für
+   Updates und für das WLAN des Geräts. Es braucht 8 bis 63 Zeichen ohne Umlaute.
+4. Falls gewünscht unter „MQTT“ den Broker eintragen, zum Beispiel `192.168.1.10` oder `192.168.1.10:1883`, dazu Benutzer und
+   Passwort. „MQTT topic“ ist der Anfang aller Topics: Mit `mqttPrefix` in AquaMQTT ist es `<prefix>aquamqtt`, sonst bleibt
+   es `aquamqtt`. Die Topics unter „Topics of an energy manager“ sind für Energiemanager wie openWB und dürfen leer bleiben.
+   „Serial format“ nur ändern, wenn in AquaMQTT `SERIAL_8N1` eingestellt war.
+5. „Restart“ drücken, die Einstellungen gelten erst nach dem Neustart.
+6. Das Gerät bald in Home Assistant hinzufügen, dabei wird der Schlüssel der Verbindung angelegt. Bis dahin könnte das
+   jeder im eigenen Netzwerk tun, und der Schlüssel erlaubt auch Updates.
+
+Statt `firmware.ota.bin` wird für Updates `aquamqtt-nano-ota.bin` hochgeladen, die Einstellungen bleiben erhalten. Ist das
+Passwort vergessen, hilft nur noch einmal das USB-Kabel mit `--erase-all`.
 
 ## 5. Einbauen
 
@@ -182,7 +206,8 @@ Auch Bedingungen auf die Betriebsart gehören auf dieses `select`.
 
 ## Spätere Updates
 
-- **Webseite:** `firmware.ota.bin` hochladen.
+- **Webseite:** `firmware.ota.bin` hochladen. Die Seite sichert vorher die Einstellungen des Geräts als Datei und im
+  Browser und vergleicht sie danach. Passwörter sind nicht enthalten.
 - **ESPHome:** `.\.venv\Scripts\esphome.exe run config\aquamqtt-nano.yaml --device aquamqtt.local`
 - **Home Assistant:** Wird die Konfiguration im ESPHome Device Builder verwaltet, geht es von dort aus.
 
@@ -193,7 +218,7 @@ Netze gegen ein Aussperren:
 
 - Eine Firmware, die beim Start abstürzt, wird automatisch durch die vorherige ersetzt.
 - Startet eine Firmware wiederholt nicht richtig, läuft nur noch das Nötigste für ein Update (ESPHome „Safe Mode“).
-- Ist das WLAN nicht erreichbar, öffnet das Gerät das WLAN „AquaMQTT Fallback“ (Passwort `fallback_password`). Unter
+- Ist das WLAN nicht erreichbar, öffnet das Gerät das WLAN „AquaMQTT Fallback“ (Passwort `fallback_password`), mit der fertigen Firmware „AquaMQTT“ (Passwort des Geräts). Unter
   `http://192.168.4.1` lassen sich neue WLAN-Daten eintragen und Updates hochladen.
 - Webseite und Updates brauchen weder MQTT noch Home Assistant.
 

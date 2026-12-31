@@ -41,6 +41,15 @@ class AquaMQTT : public Component, public aqua::ValueSink {
 
   /// Executes a command of aquamqtt/ctrl/<name>.
   void execute(const std::string &name, const std::string &value);
+  /// Has to be called before setup().
+  void set_stop_bits(int stop_bits) {
+    this->hmi_.port.set_stop_bits(stop_bits);
+    this->main_.port.set_stop_bits(stop_bits);
+  }
+  /// Whether the heat pump gets the time of this device instead of the one of its HMI.
+  void set_clock_enabled(bool enabled);
+  /// Has to be called after the setup of the time component, the pointer has to stay valid.
+  void set_time_server(const char *server);
   void set_pv_timeout(uint32_t timeout_ms) { this->control_.set_pv_timeout(timeout_ms); }
 
 #ifdef USE_TIME
@@ -51,6 +60,14 @@ class AquaMQTT : public Component, public aqua::ValueSink {
     this->mqtt_ = mqtt;
     this->topic_prefix_ = prefix;
   }
+  /// Host name or address, optionally followed by :port. Without a broker MQTT stays off. Has to be called before setup().
+  void set_mqtt_broker(const std::string &broker);
+  /// Replaces the prefix of all topics, also of the online status. Has to be called before setup().
+  void set_mqtt_topic(const std::string &topic);
+  /// Additional topic which executes a command, for example a PV surplus signal. Has to be called before setup().
+  void link_command(const char *command, const std::string &topic);
+  /// Additional topic to which a value is sent, for example the power for an energy manager.
+  void link_value(const char *value_topic, const std::string &topic);
   void enable_mqtt(bool enabled);
 #endif
 
@@ -98,11 +115,19 @@ class AquaMQTT : public Component, public aqua::ValueSink {
 
 #ifdef USE_TIME
   time::RealTimeClock *time_{nullptr};
+  bool clock_enabled_{true};
 #endif
 #ifdef USE_MQTT
   mqtt::MQTTClientComponent *mqtt_{nullptr};
   std::string topic_prefix_;
   bool mqtt_connected_{false};
+  bool has_broker_{true};
+  struct Link {
+    const char *name;
+    std::string topic;
+  };
+  std::vector<Link> command_links_;
+  std::vector<Link> value_links_;
 #endif
 };
 

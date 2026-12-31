@@ -104,7 +104,8 @@ def test_home_assistant(house):
         info = await client.device_info()
         assert info.project_name == "aquamqtt.aquamqtt-esphome"
         sensors = {name for kind, name in entities if kind == "Sensor"}
-        assert {"Water temperature", "Power", "Energy", "Fan speed", "Uptime"} <= sensors
+        assert {"Water temperature", "Power", "Energy", "Fan speed"} <= sensors
+        assert {("TextSensor", "Uptime"), ("TextSensor", "Last restart")} <= entities.keys()
         assert len(entities) > 80
 
         await eventually(lambda: ("WaterHeater", "Water heater") in states, message="no water heater")
@@ -169,7 +170,8 @@ def test_web_page(house):
     assert "<html" in page.text and "https://" not in re.sub(r"https://esphome\.io\S*", "", page.text[:2000])
 
     version = web.state("text_sensor/Firmware version")
-    assert re.fullmatch(r"1\.0\.0.*, built 20\d\d-\d\d-\d\d .*, ESPHome [\d.]+", version), version
+    assert re.fullmatch(r"0\.0\.1.*, built 20\d\d-\d\d-\d\d .*", version)
+    assert re.fullmatch(r"20\d\d\.\d+\.\d+ \(config hash 0x[0-9a-f]+\)", web.state("text_sensor/ESPHome version")), version
     wait_until(lambda: web.state("text_sensor/Protocol") == "NEXT")
 
     before = without_clock(house.pump.answers[-1][1], "next")

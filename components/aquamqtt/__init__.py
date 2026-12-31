@@ -23,7 +23,7 @@ from esphome.core import CORE
 import esphome.final_validate as fv
 from esphome.types import ConfigType
 
-VERSION = "1.0.0"
+VERSION = "0.0.1"
 
 CODEOWNERS = ["@phil-schneider"]
 DEPENDENCIES = ["network"]

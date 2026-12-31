@@ -2,12 +2,16 @@ from typing import NamedTuple
 
 import esphome.codegen as cg
 from esphome.components import select
-from esphome.const import CONF_TYPE, ENTITY_CATEGORY_CONFIG
+import esphome.config_validation as cv
+from esphome.const import CONF_OPTIONS, CONF_TYPE, ENTITY_CATEGORY_CONFIG
 from esphome.types import ConfigType
 
 from . import add_listener, aquamqtt_ns, requires_mitm, typed_schema
 
 CommandSelect = aquamqtt_ns.class_("CommandSelect", select.Select)
+SettingSelect = aquamqtt_ns.class_("SettingSelect", select.Select, cg.Component)
+
+TYPE_SETTING = "setting"
 
 
 class Definition(NamedTuple):
@@ -58,13 +62,25 @@ DEFINITIONS = {
 }
 
 CONFIG_SCHEMA = typed_schema(
-    {key: (entry.name, select.select_schema(CommandSelect, **entry.schema)) for key, entry in DEFINITIONS.items()}
+    {
+        **{key: (entry.name, select.select_schema(CommandSelect, **entry.schema)) for key, entry in DEFINITIONS.items()},
+        TYPE_SETTING: (
+            "Setting",
+            select.select_schema(SettingSelect, entity_category=ENTITY_CATEGORY_CONFIG)
+            .extend({cv.Required(CONF_OPTIONS): cv.All(cv.ensure_list(cv.string_strict), cv.Length(min=2, max=100))})
+            .extend(cv.COMPONENT_SCHEMA),
+        ),
+    }
 )
 
 FINAL_VALIDATE_SCHEMA = requires_mitm
 
 
 async def to_code(config: ConfigType) -> None:
+    if config[CONF_TYPE] == TYPE_SETTING:
+        var = await select.new_select(config, options=config[CONF_OPTIONS])
+        await cg.register_component(var, config)
+        return
     entry = DEFINITIONS[config[CONF_TYPE]]
     var = await select.new_select(config, entry.command, options=entry.options, fixed_options=True)
     cg.add(var.set_parent(await add_listener(var, config, f"hmi/{entry.command}")))

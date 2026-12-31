@@ -1,5 +1,9 @@
 # Differences to AquaMQTT 1.8.2
 
+All of the logic comes from [AquaMQTT](https://github.com/tspopp/AquaMQTT). A few of its errors are corrected here, the
+most important ones are reported there with a fix: [#135](https://github.com/tspopp/AquaMQTT/issues/135),
+[#137](https://github.com/tspopp/AquaMQTT/issues/137) and [#139](https://github.com/tspopp/AquaMQTT/issues/139).
+
 Everything else has to be the same, which is checked by `tests/test_compare.py`. Most of the differences below are shown
 by a test in `tests/test_differences.py`.
 
@@ -36,7 +40,7 @@ Overrides are lost with a restart, as in AquaMQTT.
 | `energy/powerTotal` with the protocol NEXT | Always 0 | The power |
 | After a reconnect with the broker | Missing until they change, at most 30 minutes | All sent again |
 | Discovery for Home Assistant with MQTT | Yes | No, Home Assistant uses the ESPHome integration |
-| Extra topics for PV flags (`Configuration.h`) | Yes | `on_message` of ESPHome, see README |
+| Extra topics for PV flags and power (`Configuration.h`) | Yes, no power with the protocol NEXT | On the web page of the published firmware, otherwise `on_message` of ESPHome, see README |
 
 ## Operation
 

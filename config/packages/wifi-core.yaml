@@ -1,0 +1,29 @@
+wifi:
+  # A restart is the last resort to get the network back, updates need it. It interrupts the bus for a few seconds.
+  reboot_timeout: 1h
+  # Opened if the network is not available, the web page and updates are then reachable at http://192.168.4.1
+  ap:
+    ssid: AquaMQTT Fallback
+
+captive_portal:
+
+sensor:
+  - platform: wifi_signal
+    name: WiFi signal
+    update_interval: 60s
+    web_server:
+      sorting_group_id: group_firmware
+      sorting_weight: 2
+
+text_sensor:
+  - platform: wifi_info
+    ssid:
+      name: WiFi network
+      web_server:
+        sorting_group_id: group_firmware
+        sorting_weight: 1
+    ip_address:
+      name: IP address
+      web_server:
+        sorting_group_id: group_firmware
+        sorting_weight: 3

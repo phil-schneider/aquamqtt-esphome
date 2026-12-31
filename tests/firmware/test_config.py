@@ -55,6 +55,21 @@ CONTROLS = ("  controls: !include packages/controls.yaml\n", "")
 def test_valid(tmp_path, options):
     result = validate(tmp_path, **options)
     assert result.returncode == 0, result.stdout[-2000:]
+    # An entity with an ID but without a name is hidden
+    assert "internal: true" not in result.stdout
+
+
+@pytest.mark.parametrize("board", ["nano", "devkit"])
+def test_release_without_secrets(tmp_path, board):
+    """Nothing in the published firmware comes from the computer which builds it."""
+    for name in ("components", "config"):
+        ignored = shutil.ignore_patterns(".esphome", "secrets*.yaml", "__pycache__")
+        shutil.copytree(ROOT / name, tmp_path / name, ignore=ignored)
+    command = ["esphome", "config", f"release-{board}.yaml"]
+    result = subprocess.run(command, cwd=tmp_path / "config", capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout[-2000:]
+    assert "!secret" not in result.stdout
+    assert "internal: true" not in result.stdout
 
 
 def test_listener_with_controls(tmp_path):

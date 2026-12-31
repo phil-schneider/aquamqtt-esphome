@@ -29,12 +29,14 @@ class UartPort final : public aqua::UartPort {
   void write(const uint8_t *data, size_t length) override;
 
   const UartConfig &config() const { return this->config_; }
+  /// Has to be called before begin().
+  void set_stop_bits(int stop_bits) { this->config_.stop_bits = stop_bits; }
 
  private:
   uart_port_t number_() const { return static_cast<uart_port_t>(this->config_.number); }
   gpio_num_t enable_pin_() const { return static_cast<gpio_num_t>(this->config_.enable_pin); }
 
-  const UartConfig config_;
+  UartConfig config_;
 };
 
 }  // namespace esphome::aquamqtt

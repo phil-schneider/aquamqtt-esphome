@@ -1,0 +1,78 @@
+name: Release
+
+# A tag such as v0.0.1 runs the workflow with the tests, builds the firmware for both boards and creates a draft with the
+# files, which is published by hand. The version is part of components/aquamqtt/__init__.py and config/packages/core.yaml.
+# The tests in the emulator are not part of it, run them before.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version of the firmware
+        run: |
+          grep -qxF "VERSION = \"${GITHUB_REF_NAME#v}\"" components/aquamqtt/__init__.py
+          grep -qxF "    version: ${GITHUB_REF_NAME#v}" config/packages/core.yaml
+
+  tests:
+    needs: version
+    uses: ./.github/workflows/tests.yml
+
+  build:
+    needs: tests
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        board: [nano, devkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "esphome==2026.12.2"
+      - run: esphome compile config/release-${{ matrix.board }}.yaml
+      - run: |
+          mkdir dist
+          for kind in factory ota; do
+            cp config/.esphome/build/aquamqtt/build/firmware.$kind.bin dist/aquamqtt-${{ matrix.board }}-$kind.bin
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.board }}
+          path: dist
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: sha256sum *.bin > SHA256SUMS
+        working-directory: dist
+      - name: Create the draft
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --prerelease --verify-tag --title "$GITHUB_REF_NAME" \
+            --generate-notes --notes "$NOTES"
+        env:
+          NOTES: |
+            > [!CAUTION]
+            > **Use at your own risk, this can brick your device.** This firmware has not been tested on real hardware yet.
+
+            All ideas and all of the logic come from [AquaMQTT](https://github.com/tspopp/AquaMQTT), thank you!
+
+            - `aquamqtt-nano-…`: Arduino Nano ESP32, `aquamqtt-devkit-…`: ESP32-S3-DevKitC-1
+            - `…-factory.bin`: first installation over USB, `…-ota.bin`: update with the web page
+            - Installation: see the README. Change the default password first.
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

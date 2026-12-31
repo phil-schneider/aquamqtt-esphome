@@ -1,0 +1,113 @@
+# The bus, Home Assistant, the web page and updates. Nothing here depends on the MQTT broker or Home Assistant:
+# without them the web page and updates still work, and without a network the heat pump still works.
+
+substitutions:
+  name: aquamqtt
+  friendly_name: AquaMQTT
+  timezone: CET-1CEST,M3.5.0,M10.5.0/3
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [aquamqtt, aquamqtt_page]
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.12.0
+  project:
+    name: aquamqtt.aquamqtt-esphome
+    version: 0.0.1
+
+esp32:
+  variant: esp32s3
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      # The address of a request is also part of its login, long settings with special characters need more than 1024
+      CONFIG_HTTPD_MAX_REQ_HDR_LEN: "2048"
+    advanced:
+      # A new firmware which does not run stably is replaced by the previous one
+      enable_ota_rollback: true
+
+logger:
+  level: INFO
+
+aquamqtt:
+  id: heat_pump
+  time_id: network_time
+
+safe_mode:
+
+api:
+  reboot_timeout: 0s
+
+web_server:
+  port: 80
+  version: 3
+  # aquamqtt_page contains the page, nothing is loaded from the internet
+  local: false
+  sorting_groups:
+    - id: group_control
+      name: Control
+      sorting_weight: 10
+    - id: group_status
+      name: Status
+      sorting_weight: 20
+    - id: group_energy
+      name: Energy
+      sorting_weight: 30
+    - id: group_settings
+      name: Settings
+      sorting_weight: 40
+    - id: group_diagnostics
+      name: Diagnostics
+      sorting_weight: 50
+    - id: group_firmware
+      name: Device information
+      sorting_weight: 60
+
+aquamqtt_page:
+  settings: []
+
+# Reason of the last restart
+debug:
+  update_interval: never
+
+# Without a valid time the heat pump uses the clock of its HMI
+time:
+  - platform: sntp
+    id: network_time
+    timezone: ${timezone}
+
+button:
+  - platform: restart
+    id: restart_button
+    name: Restart
+    entity_category: config
+    web_server:
+      sorting_group_id: group_firmware
+      sorting_weight: 8
+
+text_sensor:
+  - platform: uptime
+    name: Uptime
+    update_interval: 60s
+    format:
+      separator: " "
+    web_server:
+      sorting_group_id: group_firmware
+      sorting_weight: 4
+  - platform: debug
+    reset_reason:
+      name: Last restart
+      web_server:
+        sorting_group_id: group_firmware
+        sorting_weight: 5
+  - platform: version
+    name: ESPHome version
+    hide_timestamp: true
+    web_server:
+      sorting_group_id: group_firmware
+      sorting_weight: 7

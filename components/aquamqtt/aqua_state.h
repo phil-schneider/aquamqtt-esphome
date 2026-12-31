@@ -74,6 +74,8 @@ class BusState {
     change(this->overrides_);
   }
   void set_clock(const Clock &clock);
+  /// The clock of the HMI is used again.
+  void clear_clock();
   bool overrides_clock() const;
 
   void set_statistics(FrameSource source, const BufferStatistics &statistics);

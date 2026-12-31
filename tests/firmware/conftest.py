@@ -22,11 +22,11 @@ class House:
         self.broker: Broker | None = None
         self.payloads: dict[int, bytes] = {}
 
-    def start(self, protocol: str = "next", firmware: str = "first", broker: bool = True, network: bool = True):
+    def start(self, protocol: str = "next", firmware: str = "first", broker: bool = True, network: bool = True, login=None):
         self.device = Device(firmware, self.directory)
         self.device.network = network
         if broker:
-            self.start_broker()
+            self.start_broker(login)
         self.payloads = realistic_payloads(protocol)
         self.protocol = protocol
         self.power_on()
@@ -41,8 +41,8 @@ class House:
         self.device.power_off()
         self.power_on()
 
-    def start_broker(self):
-        self.broker = Broker(self.directory)
+    def start_broker(self, login=None):
+        self.broker = Broker(self.directory, login)
         self.device.set_broker_port(self.broker.port)
 
     def stop(self):

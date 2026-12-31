@@ -27,6 +27,9 @@
 #ifdef USE_SWITCH
 #include "esphome/components/switch/switch.h"
 #endif
+#ifdef USE_TEXT
+#include "esphome/components/text/text.h"
+#endif
 #ifdef USE_BUTTON
 #include "esphome/components/button/button.h"
 #endif
@@ -100,6 +103,48 @@ class CommandSelect final : public select::Select, public ValueListener, public 
  protected:
   void control(size_t index) override;
   const char *command_;
+};
+#endif
+
+#ifdef USE_SELECT
+/// A choice which is stored in the flash, for settings which are otherwise part of the configuration. As with SettingText
+/// index() stays the same until the next restart. The first option is the default.
+class SettingSelect final : public select::Select, public Component {
+ public:
+  void setup() override;
+  float get_setup_priority() const override { return setup_priority::BUS + 200.0f; }
+  size_t index() const { return this->index_; }
+
+ protected:
+  void control(size_t index) override;
+  uint8_t index_{0};
+  ESPPreferenceObject preference_;
+};
+#endif
+
+#ifdef USE_TEXT
+/// A text which is stored in the flash, for settings which are otherwise part of the configuration. value() stays the
+/// same until the next restart, so pointers to it are valid.
+class SettingText final : public text::Text, public Component {
+ public:
+  static constexpr size_t MAX_LENGTH = 128;
+
+  void setup() override;
+  /// Before everything which uses the value
+  float get_setup_priority() const override { return setup_priority::BUS + 200.0f; }
+
+  void set_initial_value(const char *value) { this->value_ = value; }
+  /// A secret value is replaced by asterisks everywhere outside of the device.
+  void set_secret(bool secret) { this->secret_ = secret; }
+  const std::string &value() const { return this->value_; }
+
+ protected:
+  void control(const std::string &value) override;
+  void show_(const std::string &value);
+
+  std::string value_;
+  bool secret_{false};
+  ESPPreferenceObject preference_;
 };
 #endif
 

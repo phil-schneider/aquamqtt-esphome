@@ -29,9 +29,9 @@ def test_update_with_the_web_page(house):
     house.start("next")
     web = Web(house.device)
     web.wait()
-    assert web.version() == "1.0.0"
+    assert web.version() == "0.0.1"
     assert web.post("/number/PV mode timeout/set?value=90").ok
-    for name, version in (("second", "1.0.1"), ("first", "1.0.0")):
+    for name, version in (("second", "0.0.2"), ("first", "0.0.1")):
         response = web.upload(firmware(name))
         assert response.ok and "Successful" in response.text, response.text
         works(house, web, version)
@@ -42,7 +42,7 @@ def test_update_with_esphome(house):
     house.start("next")
     web = Web(house.device)
     web.wait()
-    for name, version in (("second", "1.0.1"), ("first", "1.0.0")):
+    for name, version in (("second", "0.0.2"), ("first", "0.0.1")):
         assert ota(house.device, name) == 0
         works(house, web, version)
 
@@ -53,7 +53,7 @@ def test_update_without_mqtt_broker(house):
     web = Web(house.device)
     web.wait()
     assert web.upload(firmware("second")).ok
-    works(house, web, "1.0.1")
+    works(house, web, "0.0.2")
 
 
 def test_update_without_heat_pump(house):
@@ -64,7 +64,7 @@ def test_update_without_heat_pump(house):
     web = Web(house.device)
     web.wait()
     assert web.upload(firmware("second")).ok
-    wait_until(lambda: web.version() == "1.0.1", 60)
+    wait_until(lambda: web.version() == "0.0.2", 60)
 
 
 async def device_info(client, _entities, _states):
@@ -98,7 +98,7 @@ def test_password_is_required(house):
     assert answers.startswith(b"HTTP/1.1 401") and b"200 OK" not in answers
     assert ota(house.device, "second", "wrong") != 0
     home_assistant(house.device, device_info)
-    works(house, web, "1.0.0")
+    works(house, web, "0.0.1")
     assert not house.device.slot(1).strip(b"\xff"), "something was written"
 
 
@@ -117,7 +117,7 @@ def test_updates_while_the_web_page_is_blocked(house):
     total = len(house.pump.answers) + len(house.pump.unanswered)
     assert total > 5 and len(house.pump.unanswered) <= 1
     assert ota(house.device, "second") == 0
-    works(house, web, "1.0.1")
+    works(house, web, "0.0.2")
 
 
 @pytest.mark.parametrize("kind", ["garbage", "truncated", "damaged", "empty"])
@@ -138,9 +138,9 @@ def test_invalid_file(house, kind):
     except OSError:
         pass
     time.sleep(3)
-    works(house, web, "1.0.0")
+    works(house, web, "0.0.1")
     assert web.upload(good).ok
-    works(house, web, "1.0.1")
+    works(house, web, "0.0.2")
 
 
 def test_interrupted_update(house):
@@ -167,9 +167,9 @@ def test_interrupted_update(house):
         web.get("/")
     house.device.power_on()
     web.wait()
-    assert web.version() == "1.0.0"
+    assert web.version() == "0.0.1"
     assert web.upload(content).ok
-    wait_until(lambda: web.version() == "1.0.1", 60)
+    wait_until(lambda: web.version() == "0.0.2", 60)
 
 
 def test_broken_firmware_is_replaced(house):
@@ -179,7 +179,7 @@ def test_broken_firmware_is_replaced(house):
     web.wait()
     web.upload(firmware("broken"))
     time.sleep(5)
-    works(house, web, "1.0.0")
+    works(house, web, "0.0.1")
     assert "abort() was called" in house.device.log, "the broken firmware never ran"
 
     # The next update is written over the broken one
@@ -189,4 +189,4 @@ def test_broken_firmware_is_replaced(house):
     # The emulator would still run cached code of the broken firmware, a real device clears its cache at each start
     house.power_cycle()
     assert house.device.slot(1).startswith(firmware("second"))
-    works(house, web, "1.0.1")
+    works(house, web, "0.0.2")

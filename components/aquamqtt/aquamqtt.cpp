@@ -3,12 +3,16 @@
 #include <cinttypes>
 #include <cstring>
 
+#ifdef USE_TIME
+#include <esp_sntp.h>
+#endif
 #include <esp_task_wdt.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
 #include "esphome/components/network/util.h"
 #include "esphome/core/hal.h"
+#include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 #ifdef USE_WIFI
 #include "esphome/components/wifi/wifi_component.h"
@@ -50,6 +54,11 @@ void AquaMQTT::setup() {
       const std::string name(topic.c_str() + this->topic_prefix_.size() + strlen(CONTROL_TOPIC));
       this->execute(name, std::string(payload.c_str(), payload.size()));
     });
+    for (const auto &link : this->command_links_) {
+      this->mqtt_->subscribe(link.topic, [this, name = link.name](StringRef, StringRef payload) {
+        this->execute(name, std::string(payload.c_str(), payload.size()));
+      });
+    }
   }
 #endif
 }
@@ -131,12 +140,29 @@ void AquaMQTT::loop() {
 
 void AquaMQTT::update_clock_() {
 #ifdef USE_TIME
-  if (this->time_ == nullptr)
+  if (this->time_ == nullptr || !this->clock_enabled_)
     return;
   // Without a valid time the clock of the HMI is used
   const auto time = this->time_->now();
   if (time.is_valid())
     this->state_.set_clock({time.second, time.minute, time.hour, time.day_of_month, time.month, time.year});
+#endif
+}
+
+void AquaMQTT::set_clock_enabled(bool enabled) {
+#ifdef USE_TIME
+  this->clock_enabled_ = enabled;
+  if (!enabled)
+    this->state_.clear_clock();
+#endif
+}
+
+void AquaMQTT::set_time_server(const char *server) {
+#ifdef USE_TIME
+  if (*server == '\0')
+    return;
+  ESP_LOGCONFIG(TAG, "Time server: %s", server);
+  esp_sntp_setservername(0, server);
 #endif
 }
 
@@ -184,8 +210,16 @@ void AquaMQTT::on_value(const aqua::Value &value) {
       registration.listener->on_value(value);
   }
 #ifdef USE_MQTT
-  if (value.mqtt && this->mqtt_connected_)
-    this->mqtt_->publish(this->topic_prefix_ + value.topic, value.text, strlen(value.text), 0, value.retained);
+  if (!value.mqtt || !this->mqtt_connected_)
+    return;
+  this->mqtt_->publish(this->topic_prefix_ + value.topic, value.text, strlen(value.text), 0, value.retained);
+  // With the protocol NEXT the power of the heat pump is only known as the total power
+  const bool next = this->state_.protocol() == aqua::message::PROTOCOL_NEXT;
+  const char *const name = next && strcmp(value.topic, "energy/powerTotal") == 0 ? "energy/powerHeatpump" : value.topic;
+  for (const auto &link : this->value_links_) {
+    if (strcmp(link.name, name) == 0)
+      this->mqtt_->publish(link.topic, value.text, strlen(value.text), 0, false);
+  }
 #endif
 }
 
@@ -217,8 +251,65 @@ void AquaMQTT::update_mqtt_() {
   this->mqtt_connected_ = connected;
 }
 
-void AquaMQTT::enable_mqtt(bool enabled) {
+static std::string trim(const std::string &text) {
+  const size_t first = text.find_first_not_of(' ');
+  return first == std::string::npos ? "" : text.substr(first, text.find_last_not_of(' ') - first + 1);
+}
+
+void AquaMQTT::set_mqtt_broker(const std::string &broker) {
   if (this->mqtt_ == nullptr)
+    return;
+  std::string address = trim(broker);
+  const size_t colon = address.find(':');
+  // More than one colon is an IPv6 address
+  if (colon != std::string::npos && colon == address.rfind(':')) {
+    const auto port = parse_number<uint16_t>(address.substr(colon + 1));
+    if (!port.has_value() || *port == 0) {
+      ESP_LOGE(TAG, "The MQTT broker '%s' has an invalid port", broker.c_str());
+      address.clear();
+    } else {
+      address.resize(colon);
+      this->mqtt_->set_broker_port(*port);
+    }
+  }
+  this->has_broker_ = !address.empty();
+  this->mqtt_->set_broker_address(address);
+}
+
+/// Values can not be sent to a topic with a wildcard.
+static bool has_wildcard(const std::string &topic) {
+  if (topic.find_first_of("+#") == std::string::npos)
+    return false;
+  ESP_LOGE(TAG, "The MQTT topic '%s' is ignored, + and # are not possible", topic.c_str());
+  return true;
+}
+
+void AquaMQTT::set_mqtt_topic(const std::string &topic) {
+  std::string prefix = trim(topic);
+  prefix.resize(prefix.find_last_not_of('/') + 1);
+  if (this->mqtt_ == nullptr || prefix.empty() || has_wildcard(prefix))
+    return;
+  this->topic_prefix_ = prefix + "/";
+  const std::string status = this->topic_prefix_ + STATUS_TOPIC;
+  this->mqtt_->set_birth_message({.topic = status, .payload = "ONLINE", .qos = 1, .retain = true});
+  this->mqtt_->set_last_will({.topic = status, .payload = "OFFLINE", .qos = 1, .retain = true});
+  this->mqtt_->set_shutdown_message({.topic = status, .payload = "OFFLINE", .qos = 1, .retain = true});
+}
+
+void AquaMQTT::link_command(const char *command, const std::string &topic) {
+  const std::string name = trim(topic);
+  if (!name.empty() && !has_wildcard(name))
+    this->command_links_.push_back({command, name});
+}
+
+void AquaMQTT::link_value(const char *value_topic, const std::string &topic) {
+  const std::string name = trim(topic);
+  if (!name.empty() && !has_wildcard(name))
+    this->value_links_.push_back({value_topic, name});
+}
+
+void AquaMQTT::enable_mqtt(bool enabled) {
+  if (this->mqtt_ == nullptr || !this->has_broker_)
     return;
   if (enabled) {
     this->cancel_timeout("mqtt");

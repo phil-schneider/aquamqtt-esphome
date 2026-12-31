@@ -24,6 +24,19 @@ esphome:
               card[2] = 0;
               card[0] = 0xA000;
             });
+    # The driver of this card clears its interrupt after it woke up the receiving task, a frame which arrives in between
+    # is not reported. If then all buffers are full, nothing is received anymore. A task, because the loop stands still
+    # during an update. WiFi has another driver.
+    - priority: 0
+      then:
+        - lambda: |-
+            static TaskHandle_t receiver = xTaskGetHandle("emac_rx");
+            xTaskCreate([](void *) {
+              while (true) {
+                xTaskNotifyGive(receiver);
+                vTaskDelay(pdMS_TO_TICKS(20));
+              }
+            }, "wake_emac_rx", 2048, nullptr, 5, nullptr);
 
 esp32:
   board: esp32-s3-devkitc-1

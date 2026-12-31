@@ -1,0 +1,25 @@
+# WiFi of the published firmware: without a stored network the device opens its own, where the network is entered.
+
+packages:
+  core: !include wifi-core.yaml
+
+wifi:
+  id: wifi_network
+  ap:
+    ssid: AquaMQTT
+    password: ${default_password}
+
+esphome:
+  on_boot:
+    - priority: 1100
+      then:
+        - lambda: |-
+            auto ap = id(wifi_network)->get_ap();
+            ap.set_password(id(setting_password)->value());
+            id(wifi_network)->set_ap(ap);
+    # As long as no network is stored there is nothing to repair with a restart, it would only interrupt the bus
+    - priority: -100
+      then:
+        - lambda: |-
+            if (!id(wifi_network)->has_sta())
+              id(wifi_network)->set_reboot_timeout(0);

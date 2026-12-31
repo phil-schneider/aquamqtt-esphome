@@ -191,6 +191,11 @@ void BusState::set_clock(const Clock &clock) {
   this->clock_ = clock;
 }
 
+void BusState::clear_clock() {
+  std::lock_guard<std::mutex> guard(this->mutex_);
+  this->clock_.reset();
+}
+
 bool BusState::overrides_clock() const {
   std::lock_guard<std::mutex> guard(this->mutex_);
   return this->clock_.has_value();

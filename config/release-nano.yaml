@@ -1,0 +1,13 @@
+# The published firmware for the AquaMQTT board with Arduino Nano ESP32. It needs no secrets.yaml.
+
+packages:
+  release: !include packages/release.yaml
+  wifi: !include packages/release-wifi.yaml
+  rtc: !include packages/rtc.yaml
+  controls: !include packages/controls.yaml
+  entities: !include packages/entities.yaml
+  protocol: !include packages/entities-all.yaml
+
+esp32:
+  board: arduino_nano_esp32
+  flash_size: 16MB

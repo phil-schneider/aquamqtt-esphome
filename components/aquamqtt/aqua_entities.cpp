@@ -4,7 +4,6 @@
 #include <cstring>
 
 #include "esphome/core/log.h"
-#include "esphome/core/version.h"
 
 namespace esphome::aquamqtt {
 
@@ -39,7 +38,6 @@ void VersionTextSensor::setup() {
   std::string text(this->version_);
   text += ", built ";
   text += build_time;
-  text += ", ESPHome " ESPHOME_VERSION;
   this->publish_state(text);
 }
 #endif
@@ -83,6 +81,64 @@ void CommandSelect::on_value(const aqua::Value &value) {
 }
 
 void CommandSelect::control(size_t index) { this->parent_->execute(this->command_, this->option_at(index)); }
+#endif
+
+#ifdef USE_SELECT
+void SettingSelect::setup() {
+  this->preference_ = this->make_entity_preference<uint8_t>();
+  uint8_t index;
+  if (this->preference_.load(&index) && index < this->size())
+    this->index_ = index;
+  this->publish_state(static_cast<size_t>(this->index_));
+}
+
+void SettingSelect::control(size_t index) {
+  const uint8_t value = index;
+  this->preference_.save(&value);
+  global_preferences->sync();
+  this->publish_state(index);
+}
+#endif
+
+#ifdef USE_TEXT
+static constexpr char HIDDEN[] = "********";
+
+struct SavedText {
+  char text[SettingText::MAX_LENGTH + 1];
+};
+
+void SettingText::setup() {
+  this->preference_ = this->make_entity_preference<SavedText>();
+  SavedText saved;
+  if (this->preference_.load(&saved)) {
+    saved.text[SettingText::MAX_LENGTH] = '\0';
+    this->value_ = saved.text;
+  }
+  this->show_(this->value_);
+}
+
+void SettingText::control(const std::string &value) {
+  // The web page sends the asterisks back if the field was not changed
+  if (this->secret_ && value == HIDDEN)
+    return;
+  for (const char c : value) {
+    if (c < ' ' || c > '~') {
+      ESP_LOGW(TAG, "%s: only ASCII characters are possible", LOG_STR_ARG(this->get_log_name()));
+      this->publish_state(std::string(this->state));
+      return;
+    }
+  }
+  SavedText saved{};
+  value.copy(saved.text, SettingText::MAX_LENGTH);
+  this->preference_.save(&saved);
+  global_preferences->sync();
+  this->show_(value);
+  ESP_LOGI(TAG, "%s was changed, active after a restart", LOG_STR_ARG(this->get_log_name()));
+}
+
+void SettingText::show_(const std::string &value) {
+  this->publish_state(this->secret_ && !value.empty() ? std::string(HIDDEN) : value);
+}
 #endif
 
 #ifdef USE_SWITCH

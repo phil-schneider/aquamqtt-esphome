@@ -1,0 +1,223 @@
+# The published firmware: nothing in it is secret, everything which belongs to one house is entered on the web page and
+# stored in the device. These settings are active after a restart.
+
+packages:
+  core: !include core.yaml
+  mqtt: !include mqtt-core.yaml
+
+substitutions:
+  friendly_name: AquaMQTT DHW Heat Pump
+  # Until it is changed on the web page. Also for updates and for the WiFi of the device.
+  default_password: aquamqtt
+
+# Everything except the passwords, they never leave the device
+aquamqtt_page:
+  settings:
+    - text/MQTT broker
+    - text/MQTT user
+    - text/MQTT topic
+    - text/Topic PV mode heat pump
+    - text/Topic PV mode heating element
+    - text/Topic power heat pump
+    - text/Topic power heating element
+    - text/Time server
+    - select/Time zone
+    - select/Serial format
+    - switch/Set the clock of the heat pump
+
+api:
+  # Home Assistant creates the key when the device is added
+  encryption:
+
+ota:
+  - platform: esphome
+    id: network_update
+    password: ""
+  - platform: web_server
+
+web_server:
+  auth:
+    type: digest
+    username: admin
+    password: ${default_password}
+  sorting_groups:
+    # Except for the two switches these settings are active after a restart
+    - id: group_device
+      name: Password (restart after changes)
+      sorting_weight: 41
+    - id: group_mqtt
+      name: MQTT (restart after changes)
+      sorting_weight: 42
+    - id: group_energy_manager
+      name: Topics of an energy manager (restart after changes)
+      sorting_weight: 43
+    - id: group_time
+      name: Time (restart after changes)
+      sorting_weight: 44
+    - id: group_bus
+      name: Connection with the heat pump (restart after changes)
+      sorting_weight: 45
+
+mqtt:
+  id: mqtt_client
+  broker: ""
+
+esphome:
+  on_boot:
+    # After the settings are loaded, before anything uses them
+    - priority: 1100
+      then:
+        - lambda: |-
+            auto *const pump = id(heat_pump);
+            pump->set_stop_bits(id(setting_serial_format)->index() == 0 ? 2 : 1);
+            pump->set_mqtt_topic(id(setting_mqtt_topic)->value());
+            pump->set_mqtt_broker(id(setting_mqtt_broker)->value());
+            pump->link_command("flagPVModeHeatPump", id(setting_pv_heat_pump)->value());
+            pump->link_command("flagPVModeHeatElement", id(setting_pv_heating_element)->value());
+            pump->link_value("energy/powerHeatpump", id(setting_power_heat_pump)->value());
+            pump->link_value("energy/powerHeatingElem", id(setting_power_heating_element)->value());
+            id(mqtt_client)->set_username(id(setting_mqtt_username)->value());
+            id(mqtt_client)->set_password(id(setting_mqtt_password)->value());
+            // Two devices with the same ID would disconnect each other
+            id(mqtt_client)->set_client_id("aquamqtt-" + get_mac_address());
+            id(network_update)->set_auth_password(id(setting_password)->value());
+            web_server_base::global_web_server_base->set_auth_password(id(setting_password)->value().c_str());
+
+            // The time zones of the EU change at the same moment, so the local time of the change is shifted as well
+            static constexpr int SHIFTS[] = {0, -3600, 3600};
+            const int shift = SHIFTS[id(setting_time_zone)->index()];
+            auto zone = time::get_global_tz();
+            zone.std_offset_seconds -= shift;
+            zone.dst_offset_seconds -= shift;
+            zone.dst_start.time_seconds += shift;
+            zone.dst_end.time_seconds += shift;
+            time::set_global_tz(zone);
+    # After the setup of the time component
+    - priority: 210
+      then:
+        - lambda: id(heat_pump)->set_time_server(id(setting_time_server)->value().c_str());
+
+text:
+  - platform: aquamqtt
+    id: setting_password
+    name: Device password
+    icon: mdi:key
+    mode: password
+    initial_value: ${default_password}
+    # The limits of a WiFi password
+    min_length: 8
+    max_length: 63
+    web_server:
+      sorting_group_id: group_device
+      sorting_weight: 1
+  - platform: aquamqtt
+    id: setting_mqtt_broker
+    name: MQTT broker
+    icon: mdi:server-network
+    web_server:
+      sorting_group_id: group_mqtt
+      sorting_weight: 2
+  - platform: aquamqtt
+    id: setting_mqtt_username
+    name: MQTT user
+    icon: mdi:account
+    web_server:
+      sorting_group_id: group_mqtt
+      sorting_weight: 3
+  - platform: aquamqtt
+    id: setting_mqtt_password
+    name: MQTT password
+    icon: mdi:key
+    mode: password
+    web_server:
+      sorting_group_id: group_mqtt
+      sorting_weight: 4
+  - platform: aquamqtt
+    id: setting_mqtt_topic
+    name: MQTT topic
+    icon: mdi:folder-outline
+    initial_value: ${mqtt_topic_prefix}
+    min_length: 1
+    web_server:
+      sorting_group_id: group_mqtt
+      sorting_weight: 5
+  # Empty if they are not used
+  - platform: aquamqtt
+    id: setting_pv_heat_pump
+    name: Topic PV mode heat pump
+    icon: mdi:solar-power
+    web_server:
+      sorting_group_id: group_energy_manager
+      sorting_weight: 6
+  - platform: aquamqtt
+    id: setting_pv_heating_element
+    name: Topic PV mode heating element
+    icon: mdi:solar-power-variant
+    web_server:
+      sorting_group_id: group_energy_manager
+      sorting_weight: 7
+  - platform: aquamqtt
+    id: setting_power_heat_pump
+    name: Topic power heat pump
+    icon: mdi:flash
+    web_server:
+      sorting_group_id: group_energy_manager
+      sorting_weight: 8
+  - platform: aquamqtt
+    id: setting_power_heating_element
+    name: Topic power heating element
+    icon: mdi:flash
+    web_server:
+      sorting_group_id: group_energy_manager
+      sorting_weight: 9
+  - platform: aquamqtt
+    id: setting_time_server
+    name: Time server
+    icon: mdi:clock-check-outline
+    initial_value: pool.ntp.org
+    web_server:
+      sorting_group_id: group_time
+      sorting_weight: 10
+
+select:
+  - platform: aquamqtt
+    type: setting
+    id: setting_time_zone
+    name: Time zone
+    icon: mdi:map-clock-outline
+    options:
+      # The order is used above
+      - Central Europe (Berlin, Paris, Rome)
+      - Western Europe (London, Lisbon)
+      - Eastern Europe (Helsinki, Athens)
+    web_server:
+      sorting_group_id: group_time
+      sorting_weight: 11
+  - platform: aquamqtt
+    type: setting
+    id: setting_serial_format
+    name: Serial format
+    icon: mdi:serial-port
+    options: [8N2, 8N1]
+    web_server:
+      sorting_group_id: group_bus
+      sorting_weight: 12
+
+switch:
+  - platform: template
+    name: Set the clock of the heat pump
+    icon: mdi:clock-edit-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_on_action:
+      - lambda: id(heat_pump)->set_clock_enabled(true);
+    turn_off_action:
+      - lambda: id(heat_pump)->set_clock_enabled(false);
+    web_server:
+      sorting_group_id: group_time
+      sorting_weight: 1
+  - id: !extend mqtt_switch
+    web_server:
+      sorting_group_id: group_mqtt
+      sorting_weight: 1

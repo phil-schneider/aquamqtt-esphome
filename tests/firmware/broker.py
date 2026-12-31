@@ -10,16 +10,22 @@ from paho.mqtt.enums import CallbackAPIVersion
 
 
 class Broker:
-    def __init__(self, directory: Path):
+    def __init__(self, directory: Path, login: tuple[str, str] | None = None):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             self.port = sock.getsockname()[1]
         config = directory / "mosquitto.conf"
-        config.write_text(f"listener {self.port} 127.0.0.1\nallow_anonymous true\n")
+        text = f"listener {self.port} 127.0.0.1\nallow_anonymous {'false' if login else 'true'}\n"
+        if login:
+            subprocess.run(["mosquitto_passwd", "-b", "-c", directory / "logins", *login], check=True)
+            text += f"password_file {directory / 'logins'}\n"
+        config.write_text(text)
         self._log = open(directory / "mosquitto.log", "w")
         self.process = subprocess.Popen(["mosquitto", "-c", config], stdout=self._log, stderr=self._log)
         self.messages: list[tuple[str, str, bool]] = []
         self.client = mqtt.Client(CallbackAPIVersion.VERSION2)
+        if login:
+            self.client.username_pw_set(*login)
         self.client.on_connect = lambda client, *_: client.subscribe("#", qos=1)
         self.client.on_message = lambda _c, _u, m: self.messages.append(
             (m.topic, m.payload.decode("latin-1"), m.retain)

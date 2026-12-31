@@ -1,0 +1,44 @@
+# MQTT with the topics of AquaMQTT, works without Home Assistant. The switch turns it off and on at run time.
+
+substitutions:
+  mqtt_port: "1883"
+  # AquaMQTT: mqttPrefix followed by aquamqtt
+  mqtt_topic_prefix: aquamqtt
+
+aquamqtt:
+  id: heat_pump
+  mqtt_topic_prefix: ${mqtt_topic_prefix}
+
+mqtt:
+  port: ${mqtt_port}
+  client_id: ${name}
+  # The component publishes all values itself, Home Assistant uses its own interface
+  topic_prefix: null
+  discovery: false
+  discover_ip: false
+  log_topic: null
+  enable_on_boot: false
+  # A missing broker must not restart the device
+  reboot_timeout: 0s
+  birth_message: &online
+    topic: ${mqtt_topic_prefix}/stats/lwlState
+    payload: ONLINE
+    qos: 1
+    retain: true
+  will_message: &offline
+    topic: ${mqtt_topic_prefix}/stats/lwlState
+    payload: OFFLINE
+    qos: 1
+    retain: true
+  shutdown_message: *offline
+
+aquamqtt_page:
+  settings: [switch/MQTT]
+
+switch:
+  - platform: aquamqtt
+    type: mqtt
+    id: mqtt_switch
+    name: MQTT
+    web_server:
+      sorting_group_id: group_settings

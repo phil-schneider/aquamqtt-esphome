@@ -164,4 +164,4 @@ text_sensor:
     type: firmware_version
     web_server:
       sorting_group_id: group_firmware
-      sorting_weight: 54
+      sorting_weight: 6

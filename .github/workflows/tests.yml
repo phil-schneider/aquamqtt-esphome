@@ -3,6 +3,7 @@ name: Tests
 on:
   push:
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -23,7 +24,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        board: [nano, devkit]
+        config: [aquamqtt-nano, aquamqtt-devkit, release-nano, release-devkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,7 +32,8 @@ jobs:
           python-version: "3.13"
       - run: pip install "esphome>=2026.12.2"
       - name: Test values instead of real passwords
-        run: sed "s|^api_key:.*|api_key: \"$(openssl rand -base64 32)\"|" secrets.example.yaml > secrets.yaml
+        run: |
+          sed "s|^api_key:.*|api_key: \"$(openssl rand -base64 32)\"|" secrets.example.yaml > secrets.yaml
         working-directory: config
-      - run: esphome compile aquamqtt-${{ matrix.board }}.yaml
+      - run: esphome compile ${{ matrix.config }}.yaml
         working-directory: config

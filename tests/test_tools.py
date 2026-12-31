@@ -2,10 +2,12 @@
 
 import hashlib
 from pathlib import Path
+import re
 import struct
 import sys
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -125,7 +127,6 @@ def project(folder, header=HEADER, custom=False):
 
 @pytest.mark.parametrize("custom", [False, True])
 def test_secrets(tmp_path, capsys, custom):
-    yaml = pytest.importorskip("yaml")
     target = tmp_path / "secrets.yaml"
     create_secrets.main(project(tmp_path, custom=custom), target)
     values = yaml.safe_load(target.read_text(encoding="utf-8"))
@@ -156,3 +157,15 @@ def test_secrets_from_an_unusable_header(tmp_path, header):
     with pytest.raises(SystemExit):
         create_secrets.main(project(tmp_path, header), target)
     assert not target.exists()
+
+
+@pytest.mark.parametrize("name", ["tests", "release"])
+def test_workflow_is_valid_yaml(name):
+    workflow = yaml.safe_load((ROOT / ".github" / "workflows" / f"{name}.yml").read_text(encoding="utf-8"))
+    assert all("steps" in job or "uses" in job for job in workflow["jobs"].values())
+
+
+def test_version_is_the_same_everywhere():
+    """The workflow for releases compares both with the tag."""
+    version = re.search(r'^VERSION = "(.+)"$', (ROOT / "components/aquamqtt/__init__.py").read_text(), re.M)[1]
+    assert re.search(rf"^    version: {re.escape(version)}$", (ROOT / "config/packages/core.yaml").read_text(), re.M)

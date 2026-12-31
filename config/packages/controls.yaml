@@ -1,5 +1,8 @@
 # Settings of the heat pump. Remove this package for the listener mode, which can not change anything.
 
+aquamqtt_page:
+  settings: [number/PV mode timeout]
+
 water_heater:
   - platform: aquamqtt
     name: Water heater
